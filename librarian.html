@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Librarian Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <h1>Librarian Dashboard</h1>
+
+    <h2>Borrow Requests</h2>
+    <table id="requestTable"></table>
+
+    <h2>Overdue Books and Fines</h2>
+    <table id="overdueTable"></table>
+
+    <h2>Add a Book</h2>
+    <div class="card">
+      <form onsubmit="addBook(event)">
+        <input id="newTitle" placeholder="Title" required>
+        <input id="newAuthor" placeholder="Author" required>
+        <input id="newCategory" placeholder="Category" required>
+        <input id="newCopies" type="number" min="1" value="1" required style="width: 80px;">
+        <button type="submit">Add Book</button>
+      </form>
+    </div>
+
+    <h2>Manage Books</h2>
+    <table id="bookTable"></table>
+
+    <h2>Library Members</h2>
+    <div class="card" id="memberList"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireRole("librarian");
+    renderNav();
+
+    function showAll() {
+      showRequests();
+      showOverdue();
+      showBooks();
+      document.getElementById("memberList").innerText = getMembers().join(", ");
+    }
+
+    // ----- Borrow requests: approve or reject -----
+    function showRequests() {
+      const pending = getLoans().filter(l => l.status === "requested");
+      let html = "<tr><th>Member</th><th>Book</th><th>Requested on</th><th></th></tr>";
+      for (const loan of pending) {
+        html += "<tr><td>" + loan.member + "</td><td>" + bookTitle(loan.bookId) + "</td><td>" + loan.requestDate + "</td>" +
+          '<td><button class="green" onclick="approve(' + loan.id + ')">Approve</button> ' +
+          '<button class="red" onclick="reject(' + loan.id + ')">Reject</button></td></tr>';
+      }
+      if (pending.length === 0) html += '<tr><td colspan="4">No pending requests.</td></tr>';
+      document.getElementById("requestTable").innerHTML = html;
+    }
+
+    function approve(loanId) {
+      const loans = getLoans();
+      const loan = loans.find(l => l.id === loanId);
+      const books = getBooks();
+      const book = books.find(b => b.id === loan.bookId);
+
+      if (!book || book.available < 1) {
+        alert("No copy is available. Reject this request.");
+        return;
+      }
+      book.available = book.available - 1;
+      loan.status = "borrowed";
+      loan.borrowDate = today();
+      loan.dueDate = addDays(LOAN_DAYS);
+      saveBooks(books);
+      saveLoans(loans);
+      showAll();
+    }
+
+    function reject(loanId) {
+      const loans = getLoans();
+      loans.find(l => l.id === loanId).status = "rejected";
+      saveLoans(loans);
+      showAll();
+    }
+
+    // ----- Overdue books -----
+    function showOverdue() {
+      const late = getLoans().filter(l => l.status === "borrowed" && overdueDays(l) > 0);
+      let html = "<tr><th>Member</th><th>Book</th><th>Due date</th><th>Days late</th><th>Fine</th></tr>";
+      for (const loan of late) {
+        html += "<tr><td>" + loan.member + "</td><td>" + bookTitle(loan.bookId) + "</td><td>" + loan.dueDate + "</td>" +
+          '<td class="overdue">' + overdueDays(loan) + "</td><td>" + fineFor(loan).toFixed(2) + "</td></tr>";
+      }
+      if (late.length === 0) html += '<tr><td colspan="5">No overdue books.</td></tr>';
+      document.getElementById("overdueTable").innerHTML = html;
+    }
+
+    // ----- Books: add, update, remove -----
+    function showBooks() {
+      let html = "<tr><th>Title</th><th>Author</th><th>Category</th><th>Available / Total</th><th></th></tr>";
+      for (const book of getBooks()) {
+        html += "<tr><td>" + book.title + "</td><td>" + book.author + "</td><td>" + book.category + "</td>" +
+          "<td>" + book.available + " / " + book.total + "</td>" +
+          '<td><button onclick="editBook(' + book.id + ')">Update</button> ' +
+          '<button class="red" onclick="removeBook(' + book.id + ')">Remove</button></td></tr>';
+      }
+      document.getElementById("bookTable").innerHTML = html;
+    }
+
+    function addBook(event) {
+      event.preventDefault();
+      const books = getBooks();
+      const copies = Number(document.getElementById("newCopies").value);
+      books.push({
+        id: Date.now(),
+        title: document.getElementById("newTitle").value,
+        author: document.getElementById("newAuthor").value,
+        category: document.getElementById("newCategory").value,
+        total: copies,
+        available: copies
+      });
+      saveBooks(books);
+      event.target.reset();
+      showAll();
+    }
+
+    function editBook(bookId) {
+      const books = getBooks();
+      const book = books.find(b => b.id === bookId);
+      const newTitle = prompt("New title:", book.title);
+      if (newTitle === null) return;
+      const newTotal = prompt("Total number of copies:", book.total);
+      if (newTotal === null) return;
+
+      const borrowedNow = book.total - book.available; // copies currently out
+      if (Number(newTotal) < borrowedNow) {
+        alert("Total copies cannot be less than the " + borrowedNow + " copies currently borrowed.");
+        return;
+      }
+      book.title = newTitle;
+      book.total = Number(newTotal);
+      book.available = book.total - borrowedNow;
+      saveBooks(books);
+      showAll();
+    }
+
+    function removeBook(bookId) {
+      const book = findBook(bookId);
+      if (book.available < book.total) {
+        alert("This book is currently borrowed and cannot be removed.");
+        return;
+      }
+      if (!confirm("Remove '" + book.title + "'?")) return;
+      saveBooks(getBooks().filter(b => b.id !== bookId));
+      showAll();
+    }
+
+    showAll();
+  </script>
+</body>
+</html>

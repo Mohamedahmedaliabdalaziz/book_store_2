@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book Details</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <div id="details" class="card"></div>
+    <a href="catalog.html">&larr; Back to catalog</a>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    renderNav();
+
+    // The book id comes from the address: book.html?id=3
+    const id = new URLSearchParams(location.search).get("id");
+    const book = findBook(id);
+    const user = getUser();
+
+    if (!book) {
+      document.getElementById("details").innerHTML = "<p>Book not found.</p>";
+    } else {
+      let html = "<h1>" + book.title + "</h1>" +
+        "<p><b>Author:</b> " + book.author + "</p>" +
+        "<p><b>Category:</b> " + book.category + "</p>" +
+        "<p><b>Copies:</b> " + book.available + " available out of " + book.total + "</p>";
+
+      if (book.available > 0) {
+        html += '<span class="badge available">Available</span><br><br>';
+      } else {
+        html += '<span class="badge unavailable">Not available right now</span><br><br>';
+      }
+
+      if (user && user.role === "member") {
+        html += '<button onclick="requestBorrow()">Request to Borrow</button>';
+      } else {
+        html += '<p class="note">Log in as a member to borrow this book.</p>';
+      }
+      document.getElementById("details").innerHTML = html;
+    }
+
+    function requestBorrow() {
+      const loans = getLoans();
+      const myActive = loans.filter(l => l.member === user.name && (l.status === "requested" || l.status === "borrowed"));
+
+      if (book.available < 1) {
+        alert("Sorry, no copies are available.");
+        return;
+      }
+      if (myActive.some(l => l.bookId === book.id)) {
+        alert("You already requested or borrowed this book.");
+        return;
+      }
+      if (myActive.length >= MAX_LOANS) {
+        alert("You can have at most " + MAX_LOANS + " books at the same time.");
+        return;
+      }
+
+      loans.push({
+        id: Date.now(), bookId: book.id, member: user.name, status: "requested",
+        requestDate: today(), borrowDate: null, dueDate: null, returnDate: null
+      });
+      saveLoans(loans);
+      alert("Request sent! Wait for the librarian to confirm.");
+      location.href = "member.html";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Return Book</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <h1>Return a Book</h1>
+    <table id="returnTable"></table>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireRole("member");
+    renderNav();
+    const user = getUser();
+
+    function showLoans() {
+      const mine = getLoans().filter(l => l.member === user.name && l.status === "borrowed");
+      let html = "<tr><th>Book</th><th>Due date</th><th>Fine if returned today</th><th></th></tr>";
+      for (const loan of mine) {
+        html += "<tr><td>" + bookTitle(loan.bookId) + "</td>" +
+          "<td>" + loan.dueDate + "</td>" +
+          "<td>" + fineFor(loan).toFixed(2) + "</td>" +
+          '<td><button onclick="returnBook(' + loan.id + ')">Return</button></td></tr>';
+      }
+      if (mine.length === 0) html += '<tr><td colspan="4">You have no books to return.</td></tr>';
+      document.getElementById("returnTable").innerHTML = html;
+    }
+
+    function returnBook(loanId) {
+      const loans = getLoans();
+      const loan = loans.find(l => l.id === loanId);
+      loan.status = "returned";
+      loan.returnDate = today();
+      saveLoans(loans);
+
+      // Make one copy available again
+      const books = getBooks();
+      const book = books.find(b => b.id === loan.bookId);
+      if (book) book.available = book.available + 1;
+      saveBooks(books);
+
+      const fine = fineFor(loan);
+      alert(fine > 0 ? "Book returned. Late fine: " + fine.toFixed(2) : "Book returned. Thank you!");
+      showLoans();
+    }
+
+    showLoans();
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Member Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <h1 id="welcome"></h1>
+
+    <div class="stats">
+      <div class="card"><h2 id="borrowedCount">0</h2>Books borrowed</div>
+      <div class="card"><h2 id="requestedCount">0</h2>Pending requests</div>
+      <div class="card"><h2 id="fineTotal">0</h2>Fines owed</div>
+    </div>
+
+    <h2>My Current Books</h2>
+    <table id="currentTable"></table>
+
+    <h2>My Pending Requests</h2>
+    <table id="requestTable"></table>
+
+    <br>
+    <a class="btn" href="catalog.html">Find more books</a>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireRole("member");
+    renderNav();
+
+    const user = getUser();
+    document.getElementById("welcome").innerText = "Welcome, " + user.name;
+
+    const myLoans = getLoans().filter(l => l.member === user.name);
+    const borrowed = myLoans.filter(l => l.status === "borrowed");
+    const requested = myLoans.filter(l => l.status === "requested");
+
+    // Total fines = fines of all my loans (current and returned)
+    let totalFine = 0;
+    for (const loan of myLoans) totalFine += fineFor(loan);
+
+    document.getElementById("borrowedCount").innerText = borrowed.length;
+    document.getElementById("requestedCount").innerText = requested.length;
+    document.getElementById("fineTotal").innerText = totalFine.toFixed(2);
+
+    // Current books table
+    let html = "<tr><th>Book</th><th>Borrowed on</th><th>Due date</th><th>Fine</th></tr>";
+    for (const loan of borrowed) {
+      const late = overdueDays(loan) > 0;
+      html += "<tr><td>" + bookTitle(loan.bookId) + "</td><td>" + loan.borrowDate + "</td>" +
+        '<td class="' + (late ? "overdue" : "") + '">' + loan.dueDate + (late ? " (overdue)" : "") + "</td>" +
+        "<td>" + fineFor(loan).toFixed(2) + "</td></tr>";
+    }
+    if (borrowed.length === 0) html += '<tr><td colspan="4">You have no borrowed books.</td></tr>';
+    document.getElementById("currentTable").innerHTML = html;
+
+    // Pending requests table
+    html = "<tr><th>Book</th><th>Requested on</th><th>Status</th></tr>";
+    for (const loan of requested) {
+      html += "<tr><td>" + bookTitle(loan.bookId) + "</td><td>" + loan.requestDate + "</td><td>" + statusBadge(loan.status) + "</td></tr>";
+    }
+    if (requested.length === 0) html += '<tr><td colspan="3">No pending requests.</td></tr>';
+    document.getElementById("requestTable").innerHTML = html;
+  </script>
+</body>
+</html>

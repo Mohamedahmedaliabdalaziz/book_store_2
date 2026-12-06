@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Borrowing History</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <h1>My Borrowing History</h1>
+    <table id="historyTable"></table>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    requireRole("member");
+    renderNav();
+
+    const user = getUser();
+    const myLoans = getLoans().filter(l => l.member === user.name);
+
+    let html = "<tr><th>Book</th><th>Status</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Fine</th></tr>";
+    for (const loan of myLoans) {
+      html += "<tr>" +
+        "<td>" + bookTitle(loan.bookId) + "</td>" +
+        "<td>" + statusBadge(loan.status) + "</td>" +
+        "<td>" + (loan.borrowDate || "-") + "</td>" +
+        "<td>" + (loan.dueDate || "-") + "</td>" +
+        "<td>" + (loan.returnDate || "-") + "</td>" +
+        "<td>" + fineFor(loan).toFixed(2) + "</td>" +
+        "</tr>";
+    }
+    if (myLoans.length === 0) html += '<tr><td colspan="6">No history yet.</td></tr>';
+    document.getElementById("historyTable").innerHTML = html;
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book Catalog</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <h1>Book Catalog</h1>
+
+    <div class="card">
+      <input id="searchBox" placeholder="Search by title or author..." oninput="showBooks()" style="width: 300px;">
+      <select id="categoryBox" onchange="showBooks()">
+        <option value="">All categories</option>
+      </select>
+    </div>
+
+    <div id="bookList" class="grid"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    renderNav();
+
+    // Fill the category drop-down with the categories that exist
+    const categories = [];
+    for (const book of getBooks()) {
+      if (!categories.includes(book.category)) categories.push(book.category);
+    }
+    for (const c of categories) {
+      document.getElementById("categoryBox").innerHTML += "<option>" + c + "</option>";
+    }
+
+    function showBooks() {
+      const text = document.getElementById("searchBox").value.toLowerCase();
+      const category = document.getElementById("categoryBox").value;
+      let html = "";
+
+      for (const book of getBooks()) {
+        const matchesText = book.title.toLowerCase().includes(text) || book.author.toLowerCase().includes(text);
+        const matchesCategory = category === "" || book.category === category;
+        if (!matchesText || !matchesCategory) continue;
+
+        const badge = book.available > 0
+          ? '<span class="badge available">Available (' + book.available + ")</span>"
+          : '<span class="badge unavailable">Not available</span>';
+
+        html += '<div class="card">' +
+          "<h3>" + book.title + "</h3>" +
+          "<p>" + book.author + "<br>" + book.category + "</p>" +
+          badge + "<br><br>" +
+          '<a class="btn" href="book.html?id=' + book.id + '">View Details</a>' +
+          "</div>";
+      }
+      document.getElementById("bookList").innerHTML = html || "<p>No books found.</p>";
+    }
+
+    showBooks();
+  </script>
+</body>
+</html>

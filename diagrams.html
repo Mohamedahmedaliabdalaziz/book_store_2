@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library System - Requirements and Diagrams</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Mermaid draws the diagrams from the text below (needs internet) -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+  <style>
+    .mermaid { background: white; padding: 15px; border-radius: 8px; text-align: center; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <h1>Project 4: Library Management System</h1>
+    <p>Requirements and diagrams. Every diagram matches the front-end pages.</p>
+
+    <h2>Functional Requirements (16)</h2>
+    <div class="card">
+      <ol>
+        <li>The member can register and log in.</li>
+        <li>The librarian can log in.</li>
+        <li>The member can search books by title or author.</li>
+        <li>The member can filter books by category.</li>
+        <li>The member can view book details.</li>
+        <li>The member can view book availability (available copies).</li>
+        <li>The member can send a request to borrow a book.</li>
+        <li>The system prevents a request when no copy is available.</li>
+        <li>The system limits each member to 3 active books and blocks duplicate requests.</li>
+        <li>The librarian can approve or reject borrow requests.</li>
+        <li>The system records the borrow date and sets the due date (14 days).</li>
+        <li>The member can return a book, and the system updates availability.</li>
+        <li>The member can view the borrowing history and due dates.</li>
+        <li>The system identifies overdue books.</li>
+        <li>The system calculates fines (0.5 per overdue day).</li>
+        <li>The librarian can add, update, and remove books, and view members.</li>
+      </ol>
+    </div>
+
+    <h2>1. Use Case Diagram</h2>
+    <div class="mermaid">
+flowchart LR
+  M["Library Member"]
+  L["Librarian"]
+  subgraph SYS["Library Management System"]
+    U1(["Register / Login"])
+    U2(["Search Books"])
+    U3(["View Book Details and Availability"])
+    U4(["Request to Borrow"])
+    U5(["Return Book"])
+    U6(["View Borrowing History and Due Dates"])
+    U7(["Approve / Reject Request"])
+    U8(["Add / Update / Remove Books"])
+    U9(["Identify Overdue Books and Fines"])
+    U10(["View Members"])
+  end
+  M --- U1
+  M --- U2
+  M --- U3
+  M --- U4
+  M --- U5
+  M --- U6
+  L --- U1
+  L --- U7
+  L --- U8
+  L --- U9
+  L --- U10
+    </div>
+
+    <h2>2. Data Flow Diagram (Level 1)</h2>
+    <div class="mermaid">
+flowchart LR
+  M["Library Member"]
+  L["Librarian"]
+  P1(("1.0 Manage Accounts"))
+  P2(("2.0 Search Books"))
+  P3(("3.0 Process Borrowing"))
+  P4(("4.0 Process Returns and Fines"))
+  P5(("5.0 Manage Books"))
+  D1[("D1 Members")]
+  D2[("D2 Books")]
+  D3[("D3 Loans")]
+  M -->|login details| P1
+  L -->|login details| P1
+  P1 -->|login result| M
+  P1 <-->|member records| D1
+  M -->|search keyword| P2
+  P2 -->|book list and availability| M
+  D2 -->|book data| P2
+  M -->|borrow request| P3
+  P3 -->|pending requests| L
+  L -->|approve or reject| P3
+  P3 -->|request result and due date| M
+  P3 <-->|loan records| D3
+  P3 <-->|update copies| D2
+  M -->|return book| P4
+  P4 -->|return receipt and fine| M
+  P4 <-->|loan records| D3
+  P4 -->|add copy back| D2
+  L -->|add, update, remove book| P5
+  P5 -->|confirmation| L
+  P5 <-->|book records| D2
+    </div>
+
+    <h2>3. Class Diagram</h2>
+    <div class="mermaid">
+classDiagram
+  class Member {
+    -int memberId
+    -String name
+    +register()
+    +login()
+    +searchBooks()
+    +requestBorrow()
+    +returnBook()
+    +viewHistory()
+  }
+  class Librarian {
+    -int librarianId
+    -String name
+    +login()
+    +approveRequest()
+    +rejectRequest()
+    +addBook()
+    +updateBook()
+    +removeBook()
+    +viewOverdue()
+  }
+  class Book {
+    -int bookId
+    -String title
+    -String author
+    -String category
+    -int totalCopies
+    -int availableCopies
+    +getDetails()
+    +isAvailable()
+    +updateCopies()
+  }
+  class Loan {
+    -int loanId
+    -Date requestDate
+    -Date borrowDate
+    -Date dueDate
+    -Date returnDate
+    -String status
+    +approve()
+    +reject()
+    +markReturned()
+    +isOverdue()
+  }
+  class Fine {
+    -int fineId
+    -int overdueDays
+    -double amount
+    +calculateFine()
+  }
+  Member "1" --> "0..*" Loan : makes
+  Book "1" --> "0..*" Loan : is borrowed in
+  Loan "1" --> "0..1" Fine : may create
+  Librarian ..> Book : manages
+  Librarian ..> Loan : approves or rejects
+    </div>
+
+    <h2>4. Activity Diagram (Borrow and Return)</h2>
+    <div class="mermaid">
+flowchart TD
+  A(["Start"]) --> B["Member logs in"]
+  B --> C["Search for a book"]
+  C --> D{"Copy available?"}
+  D -- No --> E["Show: not available"] --> Z(["End"])
+  D -- Yes --> F["Member sends borrow request"]
+  F --> G["Librarian reviews request"]
+  G --> H{"Approve?"}
+  H -- No --> I["Request rejected"] --> Z
+  H -- Yes --> J["Record borrow date and due date"]
+  J --> K["Reduce available copies"]
+  K --> L["Member reads the book"]
+  L --> M["Member returns the book"]
+  M --> N["Increase available copies"]
+  N --> O{"Returned after due date?"}
+  O -- Yes --> P["Calculate fine"] --> Z
+  O -- No --> Z
+    </div>
+
+    <h2>5. Sequence Diagram (Borrow a Book)</h2>
+    <div class="mermaid">
+sequenceDiagram
+  actor M as Member
+  participant UI as Website
+  participant S as Library System
+  participant DB as Database
+  actor L as Librarian
+  M->>UI: Search for a book
+  UI->>S: searchBooks(keyword)
+  S->>DB: Get matching books
+  DB-->>S: Book list
+  S-->>UI: Results with availability
+  M->>UI: Click Request to Borrow
+  UI->>S: requestBorrow(memberId, bookId)
+  S->>DB: Save loan with status requested
+  S-->>L: Show pending request
+  L->>S: Review request
+  alt Copy available and librarian approves
+    L->>S: approve(loanId)
+    S->>DB: Save borrow date, due date, reduce copies
+    S-->>M: Request approved
+  else Rejected or no copy
+    L->>S: reject(loanId)
+    S->>DB: Set status rejected
+    S-->>M: Request rejected
+  end
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>renderNav();</script>
+</body>
+</html>

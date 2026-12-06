@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library Management System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav id="nav"></nav>
+  <main>
+    <div class="hero">
+      <h1>Library Management System</h1>
+      <p>Search for books, borrow them, and track your due dates.</p>
+      <a class="btn" href="catalog.html">Browse the Catalog</a>
+    </div>
+
+    <div class="card" style="max-width: 400px; margin: auto;">
+      <h2>Login / Register</h2>
+      <form onsubmit="doLogin(event)">
+        <label>Your name</label><br>
+        <input id="name" required placeholder="e.g. Sara"><br>
+        <label>I am a</label><br>
+        <select id="role">
+          <option value="member">Library Member</option>
+          <option value="librarian">Librarian</option>
+        </select><br><br>
+        <button type="submit">Login</button>
+      </form>
+      <p class="note">New members are registered automatically the first time they log in.</p>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    renderNav();
+
+    function doLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const role = document.getElementById("role").value;
+      login(name, role);
+      location.href = role === "member" ? "member.html" : "librarian.html";
+    }
+  </script>
+</body>
+</html>
